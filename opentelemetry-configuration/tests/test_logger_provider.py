@@ -248,7 +248,7 @@ class TestCreateLogRecordExporters(unittest.TestCase):
             patch.dict(
                 sys.modules,
                 {
-                    "grpc": None,
+                    "opentelemetry.exporter.otlp.proto.grpc.exporter": None,
                     "opentelemetry.exporter.otlp.proto.grpc._log_exporter": None,
                 },
             ),
@@ -411,7 +411,7 @@ class TestCreateLogRecordExporters(unittest.TestCase):
         with patch.dict(
             sys.modules,
             {
-                "grpc": mock_grpc,
+                "opentelemetry.exporter.otlp.proto.grpc.exporter": mock_grpc,
                 "opentelemetry.exporter.otlp.proto.grpc._log_exporter": mock_grpc_log_module,
             },
         ):
@@ -419,6 +419,7 @@ class TestCreateLogRecordExporters(unittest.TestCase):
                 otlp_grpc=OtlpGrpcExporterConfig(
                     endpoint="http://collector:4317",
                     timeout=10000,
+                    compression="gzip",
                 )
             )
             _create_log_record_exporter(config)
@@ -427,6 +428,7 @@ class TestCreateLogRecordExporters(unittest.TestCase):
         call_kwargs = mock_exporter_cls.call_args.kwargs
         self.assertEqual(call_kwargs["endpoint"], "http://collector:4317")
         self.assertAlmostEqual(call_kwargs["timeout"], 10.0)
+        self.assertIs(call_kwargs["compression"], mock_grpc.Compression.Gzip)
 
 
 class TestLogRecordLimits(unittest.TestCase):

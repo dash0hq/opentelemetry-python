@@ -343,13 +343,34 @@ class TestCreateMetricReaders(unittest.TestCase):
                 sys.modules,
                 {
                     "opentelemetry.exporter.otlp.proto.grpc.metric_exporter": None,
-                    "grpc": None,
+                    "opentelemetry.exporter.otlp.proto.grpc.exporter": None,
                 },
             ),
             self.assertRaises(ConfigurationError) as ctx,
         ):
             create_meter_provider(config)
         self.assertIn("otlp-proto-grpc", str(ctx.exception))
+
+    def test_otlp_grpc_compression(self):
+        mock_exporter_cls = MagicMock()
+        mock_exporter_module = MagicMock()
+        mock_module = MagicMock()
+        mock_module.OTLPMetricExporter = mock_exporter_cls
+
+        with patch.dict(
+            sys.modules,
+            {
+                "opentelemetry.exporter.otlp.proto.grpc.exporter": mock_exporter_module,
+                "opentelemetry.exporter.otlp.proto.grpc.metric_exporter": mock_module,
+            },
+        ):
+            config = self._make_periodic_config(
+                PushMetricExporterConfig(otlp_grpc=OtlpGrpcMetricExporterConfig(compression="gzip"))
+            )
+            create_meter_provider(config)
+
+        _, kwargs = mock_exporter_cls.call_args
+        self.assertIs(kwargs["compression"], mock_exporter_module.Compression.Gzip)
 
     def test_otlp_file_development_missing_package_raises(self):
         config = self._make_periodic_config(

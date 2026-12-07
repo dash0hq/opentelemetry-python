@@ -722,13 +722,34 @@ class TestCreateSpanExporterAndProcessor(unittest.TestCase):
                 sys.modules,
                 {
                     "opentelemetry.exporter.otlp.proto.grpc.trace_exporter": None,
-                    "grpc": None,
+                    "opentelemetry.exporter.otlp.proto.grpc.exporter": None,
                 },
             ),
             self.assertRaises(ConfigurationError) as ctx,
         ):
             create_tracer_provider(config)
         self.assertIn("otlp-proto-grpc", str(ctx.exception))
+
+    def test_otlp_grpc_does_not_import_grpc(self):
+        # An OTLP gRPC exporter implementation that does not use grpcio must work.
+        mock_exporter_cls = MagicMock()
+        mock_exporter_module = MagicMock()
+        mock_module = MagicMock()
+        mock_module.OTLPSpanExporter = mock_exporter_cls
+
+        with patch.dict(
+            sys.modules,
+            {
+                "grpc": None,
+                "opentelemetry.exporter.otlp.proto.grpc.exporter": mock_exporter_module,
+                "opentelemetry.exporter.otlp.proto.grpc.trace_exporter": mock_module,
+            },
+        ):
+            config = self._make_batch_config(SpanExporterConfig(otlp_grpc=OtlpGrpcExporterConfig(compression="gzip")))
+            create_tracer_provider(config)
+
+        _, kwargs = mock_exporter_cls.call_args
+        self.assertIs(kwargs["compression"], mock_exporter_module.Compression.Gzip)
 
     def test_no_processor_type_raises(self):
         config = TracerProviderConfig(processors=[SpanProcessorConfig()])
