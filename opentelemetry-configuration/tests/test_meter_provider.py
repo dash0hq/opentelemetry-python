@@ -709,23 +709,30 @@ class TestCreateMetricReaders(unittest.TestCase):  # pylint: disable=too-many-pu
         self.assertIn("output_stream", str(ctx.exception))
         mock_exporter_cls.assert_not_called()
 
-    def test_otlp_http_max_request_size_passed_through(self):
+    def test_otlp_http_max_request_size_is_not_passed(self):
         mock_exporter_cls = MagicMock()
         mock_module = MagicMock()
         mock_module.OTLPMetricExporter = mock_exporter_cls
-        with patch.dict(
-            sys.modules,
-            {
-                "opentelemetry.exporter.otlp.proto.http": MagicMock(),
-                "opentelemetry.exporter.otlp.proto.http.metric_exporter": mock_module,
-            },
+        with (
+            self.assertLogs("opentelemetry.configuration._common", level="WARNING") as logs,
+            patch.dict(
+                sys.modules,
+                {
+                    "opentelemetry.exporter.otlp.proto.http": MagicMock(),
+                    "opentelemetry.exporter.otlp.proto.http.metric_exporter": mock_module,
+                },
+            ),
         ):
             create_meter_provider(
                 self._make_periodic_config(
                     PushMetricExporterConfig(otlp_http=OtlpHttpMetricExporterConfig(max_request_size=1024))
                 )
             )
-        self.assertEqual(mock_exporter_cls.call_args.kwargs["max_request_size"], 1024)
+        self.assertNotIn("max_request_size", mock_exporter_cls.call_args.kwargs)
+        self.assertTrue(
+            any("max_request_size is not yet supported for otlp_http exporter for metrics" in m for m in logs.output),
+            logs.output,
+        )
 
     def test_otlp_unsupported_size_limits_warn(self):
         modules = {

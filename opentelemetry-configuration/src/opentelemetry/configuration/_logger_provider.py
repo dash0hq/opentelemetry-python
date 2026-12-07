@@ -103,7 +103,7 @@ def _create_otlp_http_log_exporter(
     match config.encoding:
         case None | OtlpHttpEncoding.protobuf:
             _warn_unsupported_otlp_size_limits(
-                "otlp_http", "logs", config.max_request_size, config.max_response_size, max_request_size_supported=True
+                "otlp_http", "logs", config.max_request_size, config.max_response_size, max_request_size_supported=False
             )
             try:
                 # pylint: disable=import-outside-toplevel,no-name-in-module
@@ -128,7 +128,6 @@ def _create_otlp_http_log_exporter(
                 headers=headers,
                 timeout=timeout,
                 compression=compression,
-                max_request_size=config.max_request_size,
             )
         case OtlpHttpEncoding.json:
             _warn_unsupported_otlp_size_limits(

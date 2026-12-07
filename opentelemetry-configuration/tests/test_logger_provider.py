@@ -662,21 +662,28 @@ class TestCreateLogRecordExporters(unittest.TestCase):  # pylint: disable=too-ma
                 _create_log_record_exporter(config)
                 self.assertEqual(mock_exporter_cls.call_args.kwargs["timeout"], math.inf)
 
-    def test_otlp_http_max_request_size_passed_through(self):
+    def test_otlp_http_max_request_size_is_not_passed(self):
         mock_exporter_cls = MagicMock()
         mock_exporter_module = MagicMock()
         mock_exporter_module.OTLPLogExporter = mock_exporter_cls
-        with patch.dict(
-            sys.modules,
-            {
-                "opentelemetry.exporter.otlp.proto.http": MagicMock(),
-                "opentelemetry.exporter.otlp.proto.http.log_exporter": mock_exporter_module,
-            },
+        with (
+            self.assertLogs("opentelemetry.configuration._common", level="WARNING") as logs,
+            patch.dict(
+                sys.modules,
+                {
+                    "opentelemetry.exporter.otlp.proto.http": MagicMock(),
+                    "opentelemetry.exporter.otlp.proto.http.log_exporter": mock_exporter_module,
+                },
+            ),
         ):
             _create_log_record_exporter(
                 LogRecordExporterConfig(otlp_http=OtlpHttpExporterConfig(max_request_size=1024))
             )
-        self.assertEqual(mock_exporter_cls.call_args.kwargs["max_request_size"], 1024)
+        self.assertNotIn("max_request_size", mock_exporter_cls.call_args.kwargs)
+        self.assertTrue(
+            any("max_request_size is not yet supported for otlp_http exporter for logs" in m for m in logs.output),
+            logs.output,
+        )
 
     def test_otlp_unsupported_size_limits_warn(self):
         modules = {

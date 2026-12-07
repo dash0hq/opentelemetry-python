@@ -302,7 +302,7 @@ def _create_otlp_http_metric_exporter(
                 "metrics",
                 config.max_request_size,
                 config.max_response_size,
-                max_request_size_supported=True,
+                max_request_size_supported=False,
             )
             try:
                 # pylint: disable=import-outside-toplevel,no-name-in-module
@@ -329,7 +329,6 @@ def _create_otlp_http_metric_exporter(
                 compression=compression,
                 preferred_temporality=preferred_temporality,
                 preferred_aggregation=preferred_aggregation,
-                max_request_size=config.max_request_size,
             )
         case OtlpHttpEncoding.json:
             _warn_unsupported_otlp_size_limits(
