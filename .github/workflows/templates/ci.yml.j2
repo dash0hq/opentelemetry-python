@@ -25,12 +25,12 @@ jobs:
   tests:
     uses: ./.github/workflows/test.yml
   contrib:
-    uses: open-telemetry/opentelemetry-python-contrib/.github/workflows/core_contrib_test.yml@release/v1.45.x-0.66bx
+    uses: open-telemetry/opentelemetry-python-contrib/.github/workflows/core_contrib_test.yml@a34b6fa56948bebb539cfece22adf5d022cc3c19 # v0.66b2
     with:
       CORE_REPO_SHA: ${% raw %}{{ github.sha }}{% endraw %}
       CONTRIB_REPO_SHA: {% raw %}${{ github.event_name == 'pull_request' &&
           contains(github.event.pull_request.labels.*.name, 'prepare-release') &&
-          github.event.pull_request.head.ref || 'release/v1.45.x-0.66bx' }}{% endraw %}
+          github.event.pull_request.head.ref || 'a34b6fa56948bebb539cfece22adf5d022cc3c19' }}{% endraw %}
 
   check:
     if: always()
