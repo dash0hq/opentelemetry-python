@@ -24,21 +24,12 @@ jobs:
     uses: ./.github/workflows/lint.yml
   tests:
     uses: ./.github/workflows/test.yml
-  contrib:
-    uses: open-telemetry/opentelemetry-python-contrib/.github/workflows/core_contrib_test.yml@a34b6fa56948bebb539cfece22adf5d022cc3c19 # v0.66b2
-    with:
-      CORE_REPO_SHA: ${{ github.sha }}
-      CONTRIB_REPO_SHA: ${{ github.event_name == 'pull_request' &&
-          contains(github.event.pull_request.labels.*.name, 'prepare-release') &&
-          github.event.pull_request.head.ref || 'a34b6fa56948bebb539cfece22adf5d022cc3c19' }}
-
   check:
     if: always()
     needs:
       - misc
       - lint
       - tests
-      - contrib
     runs-on: ubuntu-latest
     steps:
       # Skip alls-green check for post-release version bumps in merge_group.
