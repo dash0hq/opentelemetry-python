@@ -1,3 +1,6 @@
+# Copyright The OpenTelemetry Authors
+# SPDX-License-Identifier: Apache-2.0
+
 """Generate a dependency-free JSON Schema validator from ``schema.json``.
 
 Validating a configuration file with ``jsonschema`` costs four extra runtime
@@ -45,24 +48,18 @@ from typing import NamedTuple
 from fastjsonschema import compile_to_code
 from fastjsonschema import exceptions as fastjsonschema_exceptions
 
-PACKAGE_ROOT: Path = (
-    Path(__file__).resolve().parent.parent / "src" / "opentelemetry" / "configuration"
-)
+PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "src" / "opentelemetry" / "configuration"
 SCHEMA: Path = PACKAGE_ROOT / "schema.json"
 VALIDATOR: Path = PACKAGE_ROOT / "_generated_validator.py"
 EXCEPTIONS: Path = PACKAGE_ROOT / "_validation_exceptions.py"
 
-LICENSE_HEADER: str = (
-    "# Copyright The OpenTelemetry Authors\n# SPDX-License-Identifier: Apache-2.0\n\n"
-)
+LICENSE_HEADER: str = "# Copyright The OpenTelemetry Authors\n# SPDX-License-Identifier: Apache-2.0\n\n"
 TRUNCATED_REQUIRED_MESSAGE: str = ' must contain ")'
 MISSING_KEYS_RAISE: str = (
     r"(?P<guard>[ ]*if (?P<variable>\w+__missing_keys):\n"
     r'[ ]*raise JsonSchemaValueException\(.*?) must contain "\)'
 )
-NAMED_KEYS_RAISE: str = (
-    r'\g<guard> must contain " + str(sorted(\g<variable>)) + " properties")'
-)
+NAMED_KEYS_RAISE: str = r'\g<guard> must contain " + str(sorted(\g<variable>)) + " properties")'
 VENDORED_IMPORT: str = (
     "from opentelemetry.configuration._validation_exceptions import (\n"
     "    JsonSchemaValueException,\n"
@@ -91,11 +88,7 @@ def compile_validator() -> CompiledValidator:
     """
     code: str = compile_to_code(loads(SCHEMA.read_text()), detailed_exceptions=False)
 
-    upstream_imports: list[str] = [
-        line
-        for line in code.splitlines()
-        if line.startswith("from fastjsonschema import")
-    ]
+    upstream_imports: list[str] = [line for line in code.splitlines() if line.startswith("from fastjsonschema import")]
     if len(upstream_imports) != 1:
         raise UnexpectedGeneratorOutput(
             f"expected exactly one 'from fastjsonschema import' line in the "
@@ -111,14 +104,12 @@ def compile_validator() -> CompiledValidator:
             f"{rewritten} did; fastjsonschema's code generation has changed"
         )
 
-    return CompiledValidator(
-        LICENSE_HEADER + code.replace(upstream_imports[0], VENDORED_IMPORT), rewritten
-    )
+    return CompiledValidator(LICENSE_HEADER + code.replace(upstream_imports[0], VENDORED_IMPORT), rewritten)
 
 
 def vendored_exceptions_source() -> str:
     """Return the text of ``_validation_exceptions.py``, copied from fastjsonschema."""
-    return Path(fastjsonschema_exceptions.__file__).read_text()
+    return Path(fastjsonschema_exceptions.__file__).read_text(encoding="utf-8")
 
 
 def main() -> int:
