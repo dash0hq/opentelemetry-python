@@ -195,11 +195,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Checkout main
-        run: git checkout main
-
-      - name: Pull origin
-        run: git pull --rebase=false origin main
+      # The checks compare against a local main, so point it at the base branch.
+      - name: Point main at the base branch
+        run: git checkout -B main origin/${{ github.base_ref }}
 
       - name: Checkout pull request
         run: git checkout ${{ github.event.pull_request.head.sha }}
