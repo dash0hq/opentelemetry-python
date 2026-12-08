@@ -459,7 +459,7 @@ class TestContainerResourceDetector(unittest.TestCase):
         self.assertIn("container", logs.output[0])
 
     def test_container_detector_error_inside_detect_is_skipped_instead_of_failing_the_resource(self):
-        """A detector that raises from detect() is warned about, and the resource is still built."""
+        """A detector that raises from detect() is logged, and the resource is still built."""
         mock_detector = MagicMock()
         mock_detector.return_value.detect.side_effect = RuntimeError("no cgroup here")
         mock_ep = MagicMock()
