@@ -15,6 +15,9 @@ SKIP_SUFFIXES = (
     "_pb2_grpc.py",
 )
 
+# Copied verbatim from fastjsonschema, which is BSD-licensed.
+SKIP_FILES = ("opentelemetry-configuration/src/opentelemetry/configuration/_validation_exceptions.py",)
+
 SKIP_DIRS = (
     "target",
     ".tox",
@@ -31,6 +34,8 @@ GENERATED_MARKERS = (
 
 
 def should_skip(relpath):
+    if Path(relpath).as_posix() in SKIP_FILES:
+        return True
     parts = relpath.split(os.sep)
     if any(d in parts for d in SKIP_DIRS):
         return True
