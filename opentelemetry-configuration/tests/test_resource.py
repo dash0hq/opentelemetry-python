@@ -521,6 +521,33 @@ class TestContainerResourceDetector(unittest.TestCase):
         self.assertIn("broken", logs.output[0])
         self.assertNotIn(CONTAINER_ID, resource.attributes)
 
+    def test_container_detector_error_inside_detect_is_skipped(self):
+        """A detector that raises from detect() is logged; other detectors still run."""
+        mock_detector = MagicMock()
+        mock_detector.return_value.detect.side_effect = RuntimeError("no cgroup here")
+        mock_ep = MagicMock()
+        mock_ep.load.return_value = mock_detector
+        config = ResourceConfig(
+            detection_development=ExperimentalResourceDetection(
+                detectors=[ExperimentalResourceDetector(container={}, host={})]
+            )
+        )
+
+        with (
+            patch(
+                "opentelemetry.configuration._common.entry_points",
+                return_value=[mock_ep],
+            ),
+            self.assertLogs("opentelemetry.configuration._resource", level="ERROR") as logs,
+        ):
+            resource = create_resource(config)
+
+        self.assertIn("container", logs.output[0])
+        self.assertIn("no cgroup here", logs.output[0])
+        self.assertNotIn(CONTAINER_ID, resource.attributes)
+        self.assertEqual(resource.attributes[HOST_NAME], socket.gethostname())
+        self.assertEqual(resource.attributes[TELEMETRY_SDK_LANGUAGE], "python")
+
     def test_container_detector_loads_containerid_entry_point(self):
         """The schema's container detector maps to contrib's containerid entry point."""
         mock_detector = MagicMock()
@@ -651,6 +678,31 @@ class TestPluginResourceDetector(unittest.TestCase):
             resource = create_resource(config)
 
         self.assertEqual(resource.attributes["custom.attr"], "value")
+
+    def test_plugin_detector_error_inside_detect_is_skipped(self):
+        """A plugin detector that raises from detect() is logged and skipped."""
+        mock_detector = MagicMock()
+        mock_detector.return_value.detect.side_effect = ValueError("bad plugin")
+        mock_ep = MagicMock()
+        mock_ep.load.return_value = mock_detector
+        config = ResourceConfig(
+            detection_development=ExperimentalResourceDetection(
+                # pylint: disable=unexpected-keyword-arg
+                detectors=[ExperimentalResourceDetector(my_plugin={})]
+            )
+        )
+
+        with (
+            patch(
+                "opentelemetry.configuration._common.entry_points",
+                return_value=[mock_ep],
+            ),
+            self.assertLogs("opentelemetry.configuration._resource", level="ERROR") as logs,
+        ):
+            resource = create_resource(config)
+
+        self.assertIn("my_plugin", logs.output[0])
+        self.assertEqual(resource.attributes[TELEMETRY_SDK_LANGUAGE], "python")
 
     def test_unknown_detector_skipped_with_warning(self):
         config = ResourceConfig(
