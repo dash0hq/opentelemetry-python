@@ -18,8 +18,8 @@ env:
   CONTRIB_REPO_SHA: {% raw %}${{ github.event_name == 'pull_request' && (
        contains(github.event.pull_request.labels.*.name, 'prepare-release') && github.event.pull_request.head.ref ||
        contains(github.event.pull_request.labels.*.name, 'backport') && github.event.pull_request.base.ref ||
-       'main'
-    ) || 'main' }}{% endraw %}
+       '42742a16c6197289c4f679caddc771c644187dc1'
+    ) || '42742a16c6197289c4f679caddc771c644187dc1' }}{% endraw %}
   PIP_EXISTS_ACTION: w
   CONTRIB_REPO_UTIL_HTTP: ${% raw %}{{ github.workspace }}{% endraw %}/opentelemetry-python-contrib/util/opentelemetry-util-http
   CONTRIB_REPO_INSTRUMENTATION: ${% raw %}{{ github.workspace }}{% endraw %}/opentelemetry-python-contrib/opentelemetry-instrumentation
@@ -68,11 +68,11 @@ jobs:
           path: opentelemetry-python-contrib
       {%- endif %}
       {%- if job_data == "public-symbols-check" %}
-      - name: Checkout main
-        run: git checkout main
-
-      - name: Pull origin
-        run: git pull --rebase=false origin main
+      # The checks compare against a local main, so point it at the base branch.
+      - name: Point main at the base branch
+        env:
+          BASE_REF: ${% raw %}{{ github.base_ref }}{% endraw %}
+        run: git checkout -B main "origin/$BASE_REF"
 
       - name: Checkout pull request
         run: git checkout ${% raw %}{{ github.event.pull_request.head.sha }}{% endraw %}

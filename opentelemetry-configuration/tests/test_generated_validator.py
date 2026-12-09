@@ -11,7 +11,7 @@ ask both and compare.
 
 import json
 import unittest
-from decimal import Decimal  # noqa: F401
+from decimal import Decimal  # noqa: F401  # pylint: disable=unused-import
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
@@ -34,9 +34,7 @@ _CODEGEN_SPEC.loader.exec_module(_CODEGEN)
 
 _VALID = {
     "file_format": "1.0-rc.1",
-    "tracer_provider": {
-        "processors": [{"simple": {"exporter": {"console": {}}}}]
-    },
+    "tracer_provider": {"processors": [{"simple": {"exporter": {"console": {}}}}]},
 }
 
 _DOCUMENTS = [
@@ -78,11 +76,7 @@ _DOCUMENTS = [
         "two exporters in one block",
         {
             "file_format": "1.0-rc.1",
-            "tracer_provider": {
-                "processors": [
-                    {"simple": {"exporter": {"console": {}, "otlp_http": {}}}}
-                ]
-            },
+            "tracer_provider": {"processors": [{"simple": {"exporter": {"console": {}, "otlp_http": {}}}}]},
         },
     ),
     ("wrong type for file_format", {"file_format": 1}),
@@ -149,11 +143,7 @@ class TestGeneratedValidatorAgreesWithJsonschema(unittest.TestCase):
                 )
 
     def test_only_the_valid_document_is_accepted(self):
-        accepted = [
-            label
-            for label, document in _DOCUMENTS
-            if _is_valid_per_generated_validator(document)
-        ]
+        accepted = [label for label, document in _DOCUMENTS if _is_valid_per_generated_validator(document)]
         self.assertEqual(accepted, ["valid"])
 
 
@@ -171,20 +161,16 @@ class TestGeneratedValidatorCoversTheSchema(unittest.TestCase):
 
 class TestGeneratedValidatorHasNoRuntimeDependency(unittest.TestCase):
     def test_it_imports_nothing_beyond_decimal_and_its_own_exceptions(self):
-        source = Path(_generated_validator.__file__).read_text()
+        source = Path(_generated_validator.__file__).read_text(encoding="utf-8")
         imported = {
-            line.split()[1].split(".")[0]
-            for line in source.splitlines()
-            if line.startswith(("import ", "from "))
+            line.split()[1].split(".")[0] for line in source.splitlines() if line.startswith(("import ", "from "))
         }
         self.assertEqual(imported, {"decimal", "opentelemetry"})
 
     def test_a_missing_required_property_is_named_in_the_message(self):
         with self.assertRaises(JsonSchemaValueException) as caught:
             _generated_validator.validate({"tracer_provider": {}})
-        self.assertIn(
-            "must contain ['file_format'] properties", str(caught.exception)
-        )
+        self.assertIn("must contain ['file_format'] properties", str(caught.exception))
 
 
 class TestGeneratedValidatorIsCurrentWithTheSchema(unittest.TestCase):
