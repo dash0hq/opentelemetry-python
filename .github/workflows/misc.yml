@@ -261,7 +261,9 @@ jobs:
           fetch-depth: 0
       # The checks compare against a local main, so point it at the base branch.
       - name: Point main at the base branch
-        run: git checkout -B main origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git checkout -B main "origin/$BASE_REF"
 
       - name: Checkout pull request
         run: git checkout ${{ github.event.pull_request.head.sha }}

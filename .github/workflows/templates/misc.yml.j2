@@ -70,7 +70,9 @@ jobs:
       {%- if job_data == "public-symbols-check" %}
       # The checks compare against a local main, so point it at the base branch.
       - name: Point main at the base branch
-        run: git checkout -B main origin/${% raw %}{{ github.base_ref }}{% endraw %}
+        env:
+          BASE_REF: ${% raw %}{{ github.base_ref }}{% endraw %}
+        run: git checkout -B main "origin/$BASE_REF"
 
       - name: Checkout pull request
         run: git checkout ${% raw %}{{ github.event.pull_request.head.sha }}{% endraw %}
