@@ -68,11 +68,9 @@ jobs:
           path: opentelemetry-python-contrib
       {%- endif %}
       {%- if job_data == "public-symbols-check" %}
-      - name: Checkout main
-        run: git checkout main
-
-      - name: Pull origin
-        run: git pull --rebase=false origin main
+      # The checks compare against a local main, so point it at the base branch.
+      - name: Point main at the base branch
+        run: git checkout -B main origin/${% raw %}{{ github.base_ref }}{% endraw %}
 
       - name: Checkout pull request
         run: git checkout ${% raw %}{{ github.event.pull_request.head.sha }}{% endraw %}
